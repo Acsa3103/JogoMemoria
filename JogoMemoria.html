@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogo da Memória: Animais e Habitats</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive;
+      background: linear-gradient(#a3f4a7, #ffffff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      margin: 0;
+      user-select: none;
+    }
+
+    h1 {
+      text-align: center;
+      color: #041404;
+      margin-top: 15px;
+    }
+
+    #regras {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+      width: 340px;
+      text-align: center;
+    }
+
+    button {
+      background-color: #0f7a1d;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1em;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background-color: #78e078;
+    }
+
+    .grid {
+      display: grid;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .card {
+      width: 100px;
+      height: 100px;
+      border-radius: 12px;
+      background-color: #f1f1f1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+      transition: transform 0.3s, background 0.3s;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .animal {
+      background-color: #2dc64e;
+      /* amarelo */
+    }
+
+    .habitat {
+      background-color: #2dc64e;
+      /* verde */
+    }
+
+    .card img {
+      width: 70px;
+      height: 70px;
+      display: none;
+      border-radius: 10px;
+    }
+
+    .card.flipped img {
+      display: block;
+    }
+
+    .card.flipped span {
+      display: none;
+    }
+
+    .card.flipped {
+      background-color: #fff;
+      transform: rotateY(180deg);
+    }
+
+    #mensagem {
+      margin-top: 15px;
+      font-size: 1.1em;
+      color: #051220;
+      text-align: center;
+      min-height: 40px;
+    }
+
+    @keyframes acerto {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.2);
+        background-color: #c8e6c9;
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    #caixa-final {
+      background-color: #fffae3;
+      border: 3px solid #3c823e;
+      border-radius: 15px;
+      padding: 20px 30px;
+      margin-top: 20px;
+      font-size: 1.3em;
+      text-align: center;
+      color: #2c6b2d;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+      animation: aparecer 1s ease;
+    }
+
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+        transform: scale(0.7);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🐾 Jogo da Memória: Animais e Seus Habitats 🦁</h1>
+
+  <div id="caixa-final" style="display:none;"></div>
+
+  <div id="regras">
+    <h2>📜 Regras do Jogo</h2>
+    <p>
+      Combine o <b>animal</b> com o <b>lugar onde ele vive</b>!<br><br>
+      ✔ Cada acerto ensina uma curiosidade.<br>
+      ✔ São <b>3 fases</b>: fácil, médio e difícil.<br>
+      ✔ Complete todas para se tornar um <b>Guardião da Natureza!</b>
+    </p>
+    <button onclick="iniciarJogo()">Começar Jogo</button>
+  </div>
+
+  <div class="grid" id="tabuleiro" style="display:none;"></div>
+  <div id="mensagem"></div>
+
+  <script>
+    const fases = [
+      {
+        nome: "Fácil",
+        pares: [
+          { nome: "Leão", img: "https://copilot.microsoft.com/th/id/BCO.c204aec1-4cda-4f61-b8fe-a9385d683575.png", habitat: "Savana", imgHabitat: "https://copilot.microsoft.com/th/id/BCO.692e63be-aa4e-4dc1-90cf-98ab23238d5c.png", curiosidade: "Leões vivem em grupos chamados alcateias!" },
+          { nome: "Peixe", img: "https://copilot.microsoft.com/th/id/BCO.a622dd55-5fa7-4807-b9c1-e99b433dda8e.png", habitat: "Mar", imgHabitat: "https://copilot.microsoft.com/th/id/BCO.ec00daaa-bff3-4f4b-a760-d6f58383ebad.png", curiosidade: "Peixes respiram debaixo d'água com as brânquias!" },
+          { nome: "Urso", img: "https://copilot.microsoft.com/th/id/BCO.b9e5b088-6c64-43cc-8506-337ba6d4f65c.png", habitat: "Neve", imgHabitat: "https://copilot.microsoft.com/th/id/BCO.aa24a984-ce8a-495e-a56e-c4b554a72baf.png", curiosidade: "Os ursos polares têm pele preta sob o pelo branco!" },
+        ]
+      },
+      {
+        nome: "Médio",
+        pares: [
+          { nome: "Camelo", img: "https://copilot.microsoft.com/th/id/BCO.bc850f41-a707-47b9-bff2-c2ef2fda3218.png", habitat: "Deserto", imgHabitat: "https://img.freepik.com/fotos-premium/ilustracoes-de-fundo-dos-desenhos-animados-do-deserto-da-africa-para-o-estilo-de-desenho-animado-infantil-gerado-por-ai_755721-506.jpg", curiosidade: "Camelo guarda gordura na corcova, não água!" },
+          { nome: "Pinguim", img: "https://poplembrancinhas.com.br/wp-content/uploads/2020/07/desenho-de-pinguim-1.jpg", habitat: "Pólo Sul", imgHabitat: "https://us.123rf.com/450wm/rastudio/rastudio1203/rastudio120300088/12996667-desenhos-animados-natureza-paisagem-%C3%A1rtico.jpg?ver=6", curiosidade: "Pinguins são aves que não voam, mas nadam rápido!" },
+          { nome: "Macaco", img: "https://img.freepik.com/vetores-gratis/personagem-de-desenho-animado-macaco-feliz_1308-141042.jpg", habitat: "Floresta", imgHabitat: "https://static.vecteezy.com/ti/vetor-gratis/t2/67695492-plano-ao-ar-livre-ilustracao-do-floresta-com-grande-arvores-adequado-para-criancas-ocultar-e-procurar-tema-vetor.jpg", curiosidade: "Macacos vivem em árvores e são muito inteligentes!" },
+          { nome: "Golfinho", img: "https://img.freepik.com/vetores-gratis/ilustracao-de-desenho-animado-de-golfinho-desenhada-a-mao_52683-122442.jpg?semt=ais_hybrid&w=740&q=80", habitat: "Oceano", imgHabitat: "https://static.vecteezy.com/ti/fotos-gratis/t2/7828965-meio-subaquatico-tiro-agua-clara-e-sol-azul-ceu-oceano-tropical-foto.jpg", curiosidade: "Golfinhos se comunicam por sons e assobios!" },
+          { nome: "Coruja", img: "https://img.freepik.com/vetores-gratis/uma-linda-coruja-em-cima-de-um-galho_1308-165482.jpg?semt=ais_hybrid&w=740&q=80", habitat: "Noite", imgHabitat: "https://img.freepik.com/fotos-premium/ilustracao-floresta-de-noite-paisagem-astronomia-ao-ar-livre-natureza_53876-339736.jpg?w=360", curiosidade: "Corujas enxergam bem no escuro!" },
+          { nome: "Canguru", img: "https://img.cdndsgni.com/preview/12156705.jpg", habitat: "Austrália", imgHabitat: "https://www.queroviajarmais.com/wp-content/uploads/2018/07/Outback-na-Australia.jpg", curiosidade: "Cangurus carregam seus filhotes na bolsa!" }
+        ]
+      },
+      {
+        nome: "Difícil",
+        pares: [
+          { nome: "Urso Panda", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAFfrQu48vGkv_0LXYDasMHaafpcquxa4rmg&s", habitat: "Bambu", imgHabitat: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNm_DeVvrZJgly-ncR6ZFyvr_VzkgC0hPOlQ&s", curiosidade: "Pandas comem quase só bambu!" },
+          { nome: "Águia", img: "https://img.freepik.com/vetores-gratis/ilustracao-de-falcao-de-desenho-animado-desenhada-de-mao_52683-113893.jpg?semt=ais_hybrid&w=740&q=80", habitat: "Montanha", imgHabitat: "https://elements-resized.envatousercontent.com/elements-cover-images/046b7412-c6a9-4a22-97d8-767df5932a29?w=433&cf_fit=scale-down&q=85&format=auto&s=a20dec377061b9d25f06044799ac4660701e15fc4b88937a652409b10dd6e723", curiosidade: "Águias têm visão 4x melhor que a dos humanos!" },
+          { nome: "Jacaré", img: "https://static.vecteezy.com/ti/vetor-gratis/p1/21458214-desenho-de-jacare-bonito-em-fundo-branco-vetor.jpg", habitat: "Pântano", imgHabitat: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-x61urKswNmRfMURm7deS7vnLF8S0cJNlIA&s", curiosidade: "Jacarés podem ficar horas sem respirar!" },
+          { nome: "Tigre", img: "https://img.freepik.com/vetores-gratis/personagem-de-desenho-animado-de-tigre-bonitinho_1308-138110.jpg?semt=ais_hybrid&w=740&q=80", habitat: "Selva", imgHabitat: "https://img.freepik.com/vetores-premium/ilustracao-de-floresta-de-fundo-selvagem-com-arvores-de-desenho-animado-e-cenario-de-selva-natureza-desenho-fantasia-f_629704-4.jpg", curiosidade: "Tigres têm listras únicas, como digitais!" },
+          { nome: "Raposa", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfgUX9REJelRHaD9cy9I2z33wIy0tzX1xapA&s", habitat: "Campo", imgHabitat: "https://img.freepik.com/fotos-premium/uma-ilustracao-de-desenho-animado-de-um-campo-com-um-campo-de-trigo-e-um-ceu-azul-com-nuvens_1169880-235455.jpg?semt=ais_hybrid&w=740&q=80", curiosidade: "Raposas caçam à noite e têm ótima audição!" },
+          { nome: "Elefante", img: "https://img.freepik.com/vetores-gratis/personagem-de-desenho-animado-de-elefante-fofo_1308-146090.jpg?semt=ais_hybrid&w=740&q=80", habitat: "Savanas", imgHabitat: "https://img.freepik.com/vetores-gratis/cena-da-floresta-da-savana-africana-durante-o-dia_1308-56213.jpg?semt=ais_hybrid&w=740&q=80", curiosidade: "Elefantes são os maiores mamíferos terrestres!" }
+        ]
+
+      }
+    ];
+
+    let faseAtual = 0;
+    let primeira = null;
+    let segunda = null;
+    let travar = false;
+    let acertos = 0;
+
+    function iniciarJogo() {
+      document.getElementById('regras').style.display = 'none';
+      document.getElementById('tabuleiro').style.display = 'grid';
+      iniciarFase();
+    }
+
+    function iniciarFase() {
+      const fase = fases[faseAtual];
+      const tabuleiro = document.getElementById('tabuleiro');
+      tabuleiro.innerHTML = "";
+      document.getElementById('mensagem').textContent = `🌍 Fase ${faseAtual + 1}: ${fase.nome} — Combine o animal com o seu habitat!`;
+
+      tabuleiro.style.gridTemplateColumns = `repeat(${Math.ceil(Math.sqrt(fase.pares.length * 2))}, 100px)`;
+
+      acertos = 0;
+      primeira = null;
+      segunda = null;
+      travar = false;
+
+      let cartas = [];
+      fase.pares.forEach(p => {
+        cartas.push({ nome: p.nome, tipo: 'animal', img: p.img, curiosidade: p.curiosidade });
+        cartas.push({ nome: p.habitat, tipo: 'habitat', img: p.imgHabitat, par: p.nome });
+      });
+
+      cartas = cartas.sort(() => 0.5 - Math.random());
+
+      cartas.forEach(item => {
+        const card = document.createElement('div');
+        card.classList.add('card', item.tipo);
+        card.dataset.nome = item.nome;
+        card.dataset.tipo = item.tipo;
+        card.dataset.curiosidade = item.curiosidade || "";
+        card.innerHTML = `<span>${item.tipo === 'animal' ? 'Animal 🐾' : 'Habitat 🌍'}</span><img src="${item.img}" alt="${item.nome}">`;
+        card.addEventListener('click', () => virar(card, fase.pares));
+        tabuleiro.appendChild(card);
+      });
+    }
+
+    function virar(card, pares) {
+      if (travar || card.classList.contains('flipped')) return;
+      card.classList.add('flipped');
+
+      if (!primeira) {
+        primeira = card;
+      } else {
+        segunda = card;
+        travar = true;
+        verificar(pares);
+      }
+    }
+
+    function verificar(pares) {
+      const nome1 = primeira.dataset.nome;
+      const nome2 = segunda.dataset.nome;
+      const tipo1 = primeira.dataset.tipo;
+      const tipo2 = segunda.dataset.tipo;
+
+      const parValido = pares.some(p =>
+        (p.nome === nome1 && p.habitat === nome2) ||
+        (p.nome === nome2 && p.habitat === nome1)
+      );
+
+      if (parValido && tipo1 !== tipo2) {
+        acertos++;
+        const curiosidade = primeira.dataset.curiosidade || segunda.dataset.curiosidade;
+        document.getElementById('mensagem').textContent = `👏 Acertou! ${curiosidade}`;
+        primeira.style.animation = segunda.style.animation = "acerto 0.6s";
+        primeira = null;
+        segunda = null;
+        travar = false;
+        if (acertos === pares.length) {
+          setTimeout(proximaFase, 2900);
+        }
+      } else {
+        setTimeout(() => {
+          primeira.classList.remove('flipped');
+          segunda.classList.remove('flipped');
+          primeira = null;
+          segunda = null;
+          travar = false;
+        }, 1000);
+      }
+    }
+
+    function proximaFase() {
+      faseAtual++;
+      if (faseAtual < fases.length) {
+        document.getElementById('mensagem').textContent = `🎉 Muito bem! Indo para a fase ${faseAtual + 1}...`;
+        setTimeout(iniciarFase, 2900);
+      } else {
+        document.getElementById('mensagem').textContent = "";
+        document.getElementById('caixa-final').style.display = "block";
+        document.getElementById('caixa-final').textContent = "🏆 Parabéns! Você completou todas as fases e virou um Guardião da Natureza!";
+      }}
+  </script>
+</body>
+
+</html>
